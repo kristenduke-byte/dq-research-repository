@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DQ Research Repository — Sign in</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #f5f5f7;
+      color: #1d1d1f;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .panel {
+      width: 100%;
+      max-width: 380px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+      border: 1.5px solid #eee;
+    }
+    .brand {
+      font-size: 12px;
+      color: #c8102e;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+    h1 {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .sub {
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 20px;
+      line-height: 1.4;
+    }
+    #gate {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #pw {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #ddd;
+      border-radius: 10px;
+      font-size: 15px;
+      outline: none;
+    }
+    #pw:focus { border-color: #c8102e; }
+    #err {
+      display: none;
+      font-size: 13px;
+      color: #b00020;
+    }
+    #err.show { display: block; }
+    button[type="submit"] {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      background: #c8102e;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button[type="submit"]:hover { filter: brightness(0.95); }
+    button[type="submit"]:active { filter: brightness(0.9); }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <div class="brand">Dairy Queen · Internal</div>
+    <h1>UX Research Repository</h1>
+    <p class="sub">Enter the password to open the research dashboard.</p>
+    <form id="gate" autocomplete="off">
+      <input
+        type="password"
+        id="pw"
+        required
+        placeholder="Password"
+        aria-label="Password"
+      />
+      <p id="err" role="alert">Incorrect password. Please try again.</p>
+      <button type="submit">Continue</button>
+    </form>
+  </div>
+  <script>
+    (function () {
+      try {
+        if (sessionStorage.getItem("dq_research_site_auth") === "1") {
+          window.location.replace("Research-Repository.html");
+          return;
+        }
+      } catch (e) {}
+      var form = document.getElementById("gate");
+      var input = document.getElementById("pw");
+      var err = document.getElementById("err");
+      var expected = "DQTDRP";
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        err.classList.remove("show");
+        if (input.value === expected) {
+          try {
+            sessionStorage.setItem("dq_research_site_auth", "1");
+          } catch (x) {}
+          window.location.href = "Research-Repository.html";
+        } else {
+          err.classList.add("show");
+          input.value = "";
+          input.focus();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

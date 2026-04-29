@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<script type="application/json" id="cowork-artifact-meta">
+{
+  "name": "Dq Research Repository",
+  "schemaVersion": 1,
+  "description": "Searchable Dairy Queen UX Research Repository covering Q4 2024 through April 2026. Contains findings from 13 research boards and one final BYOB presentation, organized by topic with search and filter capabilities."
+}
+</script>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DQ Research Repository</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f7; color: #1d1d1f; }
+  
+  .header { background: #c8102e; color: white; padding: 20px 24px 16px; }
+  .header h1 { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
+  .header p { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+  
+  .search-bar { padding: 16px 24px 0; }
+  .search-input { width: 100%; padding: 10px 16px; border: 1.5px solid #ddd; border-radius: 10px; font-size: 14px; background: white; outline: none; }
+  .search-input:focus { border-color: #c8102e; }
+  
+  .filters { padding: 12px 24px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .filter-chip { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1.5px solid #ddd; background: white; color: #444; transition: all 0.15s; white-space: nowrap; }
+  .filter-chip:hover { border-color: #c8102e; color: #c8102e; }
+  .filter-chip.active { background: #c8102e; color: white; border-color: #c8102e; }
+  
+  .stats-bar { padding: 0 24px 12px; display: flex; gap: 16px; font-size: 12px; color: #666; }
+  .stat { display: flex; align-items: center; gap: 4px; }
+  
+  .content { padding: 0 24px 32px; }
+  .results-count { font-size: 12px; color: #888; padding: 4px 0 12px; }
+  
+  .card { background: white; border-radius: 12px; margin-bottom: 12px; overflow: hidden; border: 1.5px solid #eee; }
+  .card-header { padding: 14px 16px; cursor: pointer; display: flex; align-items: flex-start; gap: 12px; }
+  .card-header:hover { background: #fafafa; }
+  .topic-icon { width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .card-meta { flex: 1; }
+  .card-title { font-size: 15px; font-weight: 600; color: #1d1d1f; }
+  .card-subtitle { font-size: 12px; color: #888; margin-top: 2px; }
+  .card-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .tag { font-size: 11px; padding: 2px 8px; border-radius: 4px; background: #f0f0f0; color: #555; }
+  .tag.year-2024 { background: #fff3cd; color: #856404; }
+  .tag.year-2025 { background: #d1ecf1; color: #0c5460; }
+  .tag.year-2026 { background: #d4edda; color: #155724; }
+  .chevron { color: #aaa; font-size: 12px; transition: transform 0.2s; flex-shrink: 0; margin-top: 2px; }
+  .chevron.open { transform: rotate(180deg); }
+  
+  .card-body { display: none; padding: 0 16px 16px; border-top: 1px solid #f0f0f0; }
+  .card-body.open { display: block; }
+  
+  .section-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: #888; margin: 12px 0 6px; }
+  .finding { padding: 8px 12px; background: #f9f9f9; border-radius: 6px; font-size: 13px; line-height: 1.5; margin-bottom: 5px; border-left: 3px solid #c8102e; }
+  .finding.positive { border-left-color: #28a745; }
+  .finding.negative { border-left-color: #dc3545; }
+  .finding.neutral { border-left-color: #6c757d; }
+  .quote-block { padding: 8px 12px; background: #fff8f0; border-radius: 6px; font-size: 12.5px; line-height: 1.5; margin-bottom: 5px; font-style: italic; color: #444; border-left: 3px solid #ff8c00; }
+  .quote-attr { font-style: normal; font-size: 11px; color: #888; display: block; margin-top: 3px; }
+  .metric-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 6px; }
+  .metric-box { background: #f9f9f9; border-radius: 8px; padding: 8px 10px; }
+  .metric-value { font-size: 20px; font-weight: 700; color: #c8102e; }
+  .metric-label { font-size: 11px; color: #666; margin-top: 1px; }
+  .rec { padding: 6px 10px; background: #e8f5e9; border-radius: 6px; font-size: 13px; margin-bottom: 4px; color: #1b5e20; }
+  .rec::before { content: "→ "; font-weight: 600; }
+  
+  .no-results { text-align: center; padding: 48px 24px; color: #888; }
+  .no-results-icon { font-size: 40px; margin-bottom: 12px; }
+  
+  mark { background: #fff3cd; padding: 0 2px; border-radius: 2px; }
+  
+  .legend { padding: 0 24px 8px; display: flex; gap: 16px; flex-wrap: wrap; font-size: 11px; color: #666; }
+  .legend-item { display: flex; align-items: center; gap: 5px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+</style>
+<script>
+(function () {
+  try {
+    if (sessionStorage.getItem("dq_research_site_auth") !== "1") {
+      window.location.replace("index.html");
+    }
+  } catch (e) {
+    window.location.replace("index.html");
+  }
+})();
+</script>
+</head>
+<body>
+
+<div class="header">
+  <h1>🍦 DQ Research Repository</h1>
+  <p>Dairy Queen UX Research — Q4 2024 through April 2026 · WillowTree</p>
+</div>
+
+<div class="search-bar">
+  <input class="search-input" type="text" id="searchInput" placeholder="Search findings, quotes, topics… (e.g. &quot;BYOB&quot;, &quot;sign up&quot;, &quot;group order&quot;, &quot;buttons&quot;)" />
+</div>
+
+<div class="filters">
+  <span class="filter-chip active" data-filter="all">All Topics</span>
+  <span class="filter-chip" data-filter="byob">🥤 BYOB</span>
+  <span class="filter-chip" data-filter="menu">📋 Menu &amp; Nav</span>
+  <span class="filter-chip" data-filter="signin">🔐 Sign-Up</span>
+  <span class="filter-chip" data-filter="deals">🏷 Deals</span>
+  <span class="filter-chip" data-filter="group">👥 Group Order</span>
+  <span class="filter-chip" data-filter="dine-in">🪑 Dine-In</span>
+  <span class="filter-chip" data-filter="cakes">🎂 Cakes</span>
+  <span class="filter-chip" data-filter="dashboard">🏠 Dashboard</span>
+  <span class="filter-chip" data-filter="upsells">⬆️ Upsells</span>
+  <span class="filter-chip" data-filter="customization">✏️ Customization</span>
+  <span class="filter-chip" data-filter="location">📍 Location</span>
+  <span class="filter-chip" data-filter="features">✨ New Features</span>
+</div>
+
+<div class="stats-bar">
+  <span class="stat">📁 13 research boards</span>
+  <span class="stat">·</span>
+  <span class="stat">📊 651+ participants</span>
+  <span class="stat">·</span>
+  <span class="stat">🗓 Q4 2024 – Apr 2026</span>
+</div>
+
+<div class="content">
+  <div class="results-count" id="resultsCount"></div>
+  <div id="cardsContainer"></div>
+  <div class="no-results" id="noResults" style="display:none">
+    <div class="no-results-icon">🔍</div>
+    <div>No findings matched your search.</div>
+    <div style="font-size:12px;margin-top:6px">Try broader terms or clear the search.</div>
+  </div>
+</div>
+
+<script>
+const researchData = [
+  {
+    id: "byob-cogs",
+    title: "BYOB: UI & COGS Research (Final)",
+    subtitle: "Build Your Own Blizzard — Prototype Testing vs. Cost of Goods",
+    icon: "🥤",
+    color: "#e8f4fd",
+    period: "2026",
+    topics: ["byob"],
+    tags: ["April 2026", "Monadic Test", "n=651", "Lyssna"],
+    summary: "Tested 4 BYOB prototype configurations to find the intersection of best UX and lowest ingredient cost for franchisees. The Nudge (categorizing mix-ins as Standard/Signature) was the winning configuration.",
+    findings: [
+      { text: "One prototype configuration (Nudge) is recommended with lowest avg COGS of $1.49 and avg usability score of 88/100.", type: "positive" },
+      { text: "The UI does influence users to select less expensive Blizzards — the nudge arrangement meaningfully shifts ingredient selection.", type: "positive" },
+      { text: "Average COGS range across all 651 responses: $1.49–$1.77. Only $0.08 difference between highest and lowest prototype mean COGS.", type: "" },
+      { text: "Between the highest survey-built COGS and lowest prototype COGS: $0.28 — representing $432K–$1.5M potential savings for franchisees (assumes 62% adoption).", type: "positive" },
+      { text: "Natural flow (soft serve chosen first) is strongly preferred. Users want to choose soft serve at the start.", type: "positive" },
+      { text: "Broken mix-in steps caused major confusion. Going: Full Mix-in → Topping → Additional Mix-ins felt illogical. Users expected all mix-ins selectable at once.", type: "negative" },
+      { text: "Portion/label terminology was confusing — 'full' vs. 'half' labels did not communicate well. Users weren't sure if they'd be charged more for 'additional' mix-ins.", type: "negative" },
+      { text: "Users want ingredient detail pages with larger images and more descriptions. Calorie updates with ingredients were specifically liked.", type: "" },
+      { text: "More restrictions (survey arm) actually gave users more opportunity to choose expensive ingredients — fewer UI constraints = higher COGS.", type: "" },
+      { text: "Oreo was the most chosen ingredient; Pineapple Topping was the least chosen.", type: "" },
+      { text: "Flows where soft serve was placed at the end resulted in significantly lower chocolate soft serve choices.", type: "" }
+    ],
+    quotes: [
+      { text: "I felt like I should have been able to choose all of the mix-ins at once. It was odd to choose 1 mix-in for 'full', then do a topping, then going back to additional mix-ins again.", attr: "Nudge participant" },
+      { text: "The 'full' label when I chose a mix-in was confusing. What if I wanted 2 halves of the same ingredient?", attr: "Flow & Nudge Participant" },
+      { text: "Yes because that is exactly how I order my mix-ins & toppings. It goes in order perfectly because I always start by choosing the soft serve first.", attr: "On natural flow preference" },
+      { text: "I was looking for the chocolate crunchies that come in the cakes. That's the best part of DQ and I wasn't sure if 'chocolate cone pieces' or 'cold fudge' was the same thing.", attr: "Control Participant" }
+    ],
+    metrics: [
+      { value: "$1.49", label: "Lowest avg COGS (Nudge)" },
+      { value: "88/100", label: "Avg usability score" },
+      { value: "$1.5M", label: "Max potential franchisee savings" },
+      { value: "8.7M", label: "Blizzard app/web orders (last 365 days)" }
+    ],
+    recommendations: [
+      "Implement the Nudge mix-in arrangement (Standard vs. Signature categories)",
+      "Include upfront info about what's included in the BYOB price and why limitations exist",
+      "Add ingredient detail pages — users want to click in to see descriptions without losing their place",
+      "Show all-inclusive pricing model; clearly communicate the Blizzard integrity story",
+      "Tell users how many steps are involved upfront, with a progress tracker",
+      "Consider suggesting ingredients (smart/personalized while subtly steering toward lower COGS)",
+      "Keep multi-step process — validated — but consider a single screen for all mix-ins"
+    ]
+  },
+  {
+    id: "byob-rounds",
+    title: "BYOB: Rounds 1 & 2 Prototype Testing",
+    subtitle: "6 UI variations tested across stepped, full-custom, blur/bubble interfaces",
+    icon: "🥤",
+    color: "#e8f4fd",
+    period: "2025",
+    topics: ["byob"],
+    tags: ["2025", "Unmoderated + Moderated", "Multiple Rounds"],
+    summary: "Two rounds of BYOB prototype testing evaluated six UI variations. The Updated Stepped Flow consistently performed best. Key issues: BYOB entry point discoverability, mix-in consolidation, and the need for upfront limit information.",
+    findings: [
+      { text: "Overall satisfaction across all Round 1 variations: 4.25/5 — very high baseline.", type: "positive" },
+      { text: "Step-by-step (Stepped Flow) ranked highest for ease, satisfaction, and ease of locating ingredients. Reduced cognitive load.", type: "positive" },
+      { text: "88% of users wanted the ability to 'Save My Blizzard' for future reorders.", type: "positive" },
+      { text: "Incremental pricing model decreased perceived fairness by ~14% compared to all-inclusive model.", type: "negative" },
+      { text: "~50% misclick rate on Blizzard Treats page — users not seeing the BYOB entry banner. When BYO was listed among Blizzard tiles, misclick rate dropped to 8–12%.", type: "negative" },
+      { text: "46% of users used one-click reorder when available rather than building from scratch.", type: "" },
+      { text: "50% of users tried to change size or soft serve flavor when it wasn't in the prototype — strong desire for that control.", type: "" },
+      { text: "Round 1 moderated: Users prefer to know mix-in/topping limits BEFORE they begin selecting.", type: "negative" },
+      { text: "Biggest issue with baseline: mix-ins and additional mix-ins are in different places. All should be selectable on one screen.", type: "negative" },
+      { text: "Full Customization (V7) did not justify build effort — insufficient satisfaction/ease improvement.", type: "" },
+      { text: "Blur/Bubble Customization (V8) showed promise in confidence/adoption metrics but insufficient overall improvement.", type: "" }
+    ],
+    quotes: [
+      { text: "I don't need multiple pages for something that's not that complicated. I liked the other one because everything was right there.", attr: "R1 Moderated Participant P3" },
+      { text: "I'd be more comfortable ordering things I've gotten before. If I want to try something new I'd want to click into it separately.", attr: "On one-click reorder" },
+      { text: "Save my Blizzard for later. I always come back and get the same one.", attr: "R1 Participant" },
+      { text: "There is no such thing as too many customization options for ice cream.", attr: "R1 Moderated Participant" }
+    ],
+    metrics: [
+      { value: "4.25/5", label: "Avg satisfaction (Round 1)" },
+      { value: "88%", label: "Want 'Save My Blizzard'" },
+      { value: "~50%", label: "Original BYOB entry misclick rate" },
+      { value: "8–12%", label: "Misclick rate with tile placement" }
+    ],
+    recommendations: [
+      "Use Updated Stepped Flow (V6) as the recommended UI — highest across all key metrics",
+      "Move BYOB entry point to be listed among Blizzard tiles, not a banner",
+      "Show mix-in and topping limits upfront before users begin selecting",
+      "Consolidate ALL mix-ins (standard and add-on) onto a single screen",
+      "Use all-inclusive pricing model (not incremental/per-add pricing)",
+      "Implement Save/Reorder feature — validated by 88% of participants",
+      "Add images for modifiers/toppings — reduces misclicks by ~10%",
+      "Include price on the All Blizzards listing page"
+    ]
+  },
+  {
+    id: "menu-structure",
+    title: "Menu Structure, Card Sort & Tree Test",
+    subtitle: "How users categorize DQ items + navigation ease testing",
+    icon: "📋",
+    color: "#f0f4ff",
+    period: "2024",
+    topics: ["menu"],
+    tags: ["Q4 2024", "Card Sort", "Tree Test", "US + Canada", "n=120 card sort"],
+    summary: "Comprehensive study using open/closed card sorts and tree tests (US and Canada) to determine optimal menu categorization. Mix & Match was the most confusing element. Chicken strip baskets and burger names caused significant wayfinding failures.",
+    findings: [
+      { text: "Blizzards grouped together 75–100% of the time — all Blizzards belong in one section with no sub-division needed.", type: "positive" },
+      { text: "Mix & Match was the single most confusing element across all studies. Only 45% success rate (US). Users don't know what it is or how it differs from a combo.", type: "negative" },
+      { text: "Original Cheeseburger Stackburger combo: high ease rating (4.35/5) but only 50% success (35% CA). Users selected wrong item despite feeling confident — burger naming is very confusing.", type: "negative" },
+      { text: "Chicken strips with fries & drink: Users confused about whether the basket includes fries. CA success only 55%.", type: "negative" },
+      { text: "Side of french fries (95% success), Kids' meal (90–95%), Chili cheese dog (90–95%) — all found very easily.", type: "positive" },
+      { text: "LTO/Seasonal Blizzards: Only 15% of users went directly to correct answer without backtracking — lowest directness of any item.", type: "negative" },
+      { text: "Discounted cheeseburgers: 100% US / 90% CA success but low directness — users check multiple places because deals are spread across menu.", type: "" },
+      { text: "'Snacks & Sides' acts as a catch-all and may be pulling items away from more accurate categories — accidentally removing it in one study improved categorization accuracy.", type: "" },
+      { text: "Users navigate by ordering intent (combo vs. single vs. deal), not purely by food type.", type: "" },
+      { text: "Canada rated items slightly harder to find on Treat Only menu — especially Classic Treats.", type: "" },
+      { text: "Combos and Meal Deals: 80%+ correlation — users treat them as equivalent.", type: "" }
+    ],
+    quotes: [
+      { text: "Mix and Match. I don't understand it. Isn't the combo meal a mix and match already? If it's a discount then it should say 'Mix and Match for $x.xx'.", attr: "Card Sort Participant" },
+      { text: "Does chicken strip basket come with fries?? True combos always have a drink. Make it 'Chicken Strip Combo with Drink'.", attr: "Tree Test Participant" },
+      { text: "I think using the most common sense categories is best. Adding more categories for deals makes it get too complex quickly.", attr: "Survey Respondent" },
+      { text: "The less categories the better! I will stand there all day if you put too many things up there.", attr: "Moderated Participant" },
+      { text: "I totally expected a separate category for new or limited time Blizzards.", attr: "Tree Test Participant" }
+    ],
+    metrics: [
+      { value: "45%", label: "Mix & Match success rate (US)" },
+      { value: "50%", label: "Stackburger combo success (US)" },
+      { value: "15%", label: "Direct nav to LTO Blizzards" },
+      { value: "95%", label: "French fries success rate" }
+    ],
+    recommendations: [
+      "Add 'What's New' / LTO category for seasonal items at the top level — and still include items in their base categories",
+      "Rename 'Mix & Match' or explain it clearly — users think it's a category, not a menu item",
+      "Rename chicken items to include 'Combo' language; clarify that baskets include fries",
+      "Simplify burger names to reduce confusion between similar products",
+      "Consolidate all deals/promos into a single Deals category",
+      "Consider removing 'Snacks & Sides' or renaming to reduce its catch-all effect",
+      "Move 'Mix & Match' to Deals section, not Treats",
+      "Keep navigation structure broad (fewer top-level categories) to minimize backtracking"
+    ]
+  },
+  {
+    id: "signup",
+    title: "Sign-Up Flow: Baseline & Variations A vs. B",
+    subtitle: "Moderated and unmoderated testing of the rewards sign-up experience",
+    icon: "🔐",
+    color: "#f0fff4",
+    period: "2024",
+    topics: ["signin"],
+    tags: ["Q4 2024", "Unmoderated", "Moderated", "Variation Test"],
+    summary: "Tested two sign-up flow variations. Variation B (combined email/name steps, removed birthday, added map) outperformed Variation A on all perception and behavioral metrics. Users want fewer steps and Google/Gmail login options.",
+    findings: [
+      { text: "Variation B significantly outperformed Variation A: +0.42 on ease (5.79 → 6.21), +0.45 on satisfaction, +29s faster completion.", type: "positive" },
+      { text: "Variation B completion rate: 93% vs. Variation A 72% (most Variation A 'failures' were due to email-already-taken error message).", type: "positive" },
+      { text: "Sign-up preference test for rewards screen: Option 1 (multiple specific deals shown) preferred 77% vs. Option 2 (clean/simple) at 23%.", type: "" },
+      { text: "Top request across both variations: fewer steps, Google/Gmail login option, and not requiring last name.", type: "" },
+      { text: "Users want to know the value proposition (it's free, here are the deals) BEFORE completing sign-up.", type: "" },
+      { text: "Location selection should happen when starting an order, not during sign-up.", type: "" },
+      { text: "Canada showed stronger improvement from A → B than US (delta +0.79 CA vs +0.13 US on ease).", type: "" }
+    ],
+    quotes: [
+      { text: "One single page with sign up info... The endless questions and new pages of prompts are discouraging and frustrating.", attr: "Variation A Participant" },
+      { text: "I would also like to login via Google. Include an option to sign up with a gmail account.", attr: "Multiple participants" },
+      { text: "Only require first name, not first/last. Email and first name should be enough.", attr: "Variation B Participant" },
+      { text: "Maybe mention that it's free to sign up? I didn't know that.", attr: "Variation A Participant" }
+    ],
+    metrics: [
+      { value: "6.21", label: "Var B ease score (vs 5.79 A)" },
+      { value: "93%", label: "Var B completion rate" },
+      { value: "77%", label: "Preferred multi-deal rewards screen" },
+      { value: "-29s", label: "Faster completion Var B vs A" }
+    ],
+    recommendations: [
+      "Use Variation B as baseline — combine email/name, remove birthday, add map to location step",
+      "Add 'Already have an account?' to differentiate sign-in vs. sign-up",
+      "Show specific deals and rewards value on the sign-up opening screen",
+      "Add Google/Gmail sign-up option",
+      "Move location selection to when a user starts their first order, not sign-up",
+      "Highlight that the rewards program is free to join",
+      "Consider phone number + verification code as an alternative to email/password"
+    ]
+  },
+  {
+    id: "deals-redemption",
+    title: "Deals & Rewards Redemption Flows",
+    subtitle: "Two workflows tested: add deal first vs. build cart first",
+    icon: "🏷",
+    color: "#fff8f0",
+    period: "2025",
+    topics: ["deals"],
+    tags: ["2025", "Moderated", "Flow Comparison", "Analytics"],
+    summary: "Two deal redemption workflows were evaluated. The 'build cart first, then apply deal' flow outperformed 'add deal first' significantly. Analytics confirmed users don't naturally navigate from deal to product. Deal clarity (title, savings amount, qualifying items) was the top usability gap.",
+    findings: [
+      { text: "Variation B (updated deal flow) improved ease (+0.49), satisfaction (+0.39), and deal confidence (+0.58) over Variation A.", type: "positive" },
+      { text: "Variation B deal redemption: 100% completion rate vs. 93% for Variation A.", type: "positive" },
+      { text: "'Add deal first' flow caused significant confusion — users expected that selecting a deal would automatically add the qualifying item to cart.", type: "negative" },
+      { text: "64% of users apply deals after viewing the deals list; 22% apply after viewing their cart. Very few go deal → product directly.", type: "" },
+      { text: "Users get the 'reward is not valid' error an average of 2 times — cannot resolve within one attempt.", type: "negative" },
+      { text: "'Save on Your Current Order' section was well-received but the distinction from 'My Rewards & Deals' was not clear.", type: "" },
+      { text: "Deal titles lack specificity — users need to know savings amount and exact qualifying items from the title alone.", type: "negative" },
+      { text: "'Deal Available' badge caused confusion — some thought it meant they already had a qualifying item in cart.", type: "" },
+      { text: "17/28 users who saw Variation B said they would change nothing about the deal redemption process.", type: "positive" }
+    ],
+    quotes: [
+      { text: "As soon as I apply a deal, it would be nice for it to go directly to the menu.", attr: "Variation A Participant" },
+      { text: "It should show the $2 off below the blizzard amount — have the discount shown in a different colour.", attr: "Variation A Participant" },
+      { text: "I want to see which deal provides the best value. Show the savings amount in the title.", attr: "Participant P5" },
+      { text: "I assume 'save on current order' is only what's in my cart — much more targeted. Rewards & Deals is for adding new things.", attr: "Participant P5" },
+      { text: "Is it just for a Coke? Can you upcharge for a different drink? That could be confusing.", attr: "Participant P7, on drink deal" }
+    ],
+    metrics: [
+      { value: "100%", label: "Var B deal completion rate" },
+      { value: "6.68", label: "Var B deal confidence (vs 6.10)" },
+      { value: "64%", label: "Users apply deal from deals tab" },
+      { value: "2x", label: "Avg 'invalid reward' errors" }
+    ],
+    recommendations: [
+      "When user selects a deal, direct them to specific qualifying product(s) — not a broad category",
+      "Include savings amount prominently in the deal title on the deals tab AND reiterate at checkout",
+      "Add a visual badge on menu items to show which ones have a deal available",
+      "Clarify distinction between 'Save on Your Current Order' (cart-specific) and 'My Rewards & Deals' (general)",
+      "Show price clearly as original vs. discounted at each step",
+      "Add 'Apply to item in cart' vs 'Add item to cart' as two clear CTA options on deals",
+      "Filter qualifying items specifically when user enters deal flow — don't show ineligible items"
+    ]
+  },
+  {
+    id: "group-ordering",
+    title: "Group Ordering Research",
+    subtitle: "Two prototype flows tested: MVP vs. Occasion-Based",
+    icon: "👥",
+    color: "#f5f0ff",
+    period: "2025",
+    topics: ["group"],
+    tags: ["2025", "Moderated", "17 Participants", "Prototype Comparison"],
+    summary: "Group ordering was the highest-enthusiasm new feature tested across all DQ research. Two use cases identified. The MVP flow was preferred for everyday use while occasion-based sharing features were desired for events. Email as the only sharing method was a near-dealbreaker.",
+    findings: [
+      { text: "Group ordering is a compelling competitive differentiator — participants consistently called it 'more robust than anything I've seen in a fast food app.'", type: "positive" },
+      { text: "Two distinct use cases: (1) Friends/work/family — 4-8 people, same day, one person pays; (2) Special occasions — 8-20+ people, planned in advance, marketing opportunity.", type: "" },
+      { text: "Order deadline was universally loved — every participant called it out as an important and appreciated feature.", type: "positive" },
+      { text: "Email as the ONLY sharing option was a near-dealbreaker. Text/copy-link is the strongly preferred method.", type: "negative" },
+      { text: "Checkout path was unclear to the majority — users expected a 'Place Order' button on the order management screen, not in the cart.", type: "negative" },
+      { text: "The 'Note' field was universally misunderstood — all or nearly all users assumed it went to the restaurant, not invitees.", type: "negative" },
+      { text: "Spending limit feature was a 'delighter' — especially for corporate use cases and ordering for teens.", type: "positive" },
+      { text: "Occasion selection was near-universally seen as unnecessary for everyday orders — adds friction without clear value.", type: "negative" },
+      { text: "Invitees strongly prefer being able to participate without creating a DQ account — 'guest checkout' is expected.", type: "" },
+      { text: "DQ goal: $10B in sales, 50% digital orders by 2030. Group ordering is a key lever.", type: "" }
+    ],
+    quotes: [
+      { text: "When is this rolling out? LOVES THIS IDEA. Flipping phenomenal. I have teenage children and I would love it if they could make their friends pay for their own stuff.", attr: "Participant P4" },
+      { text: "Not only would this be a reason to redownload it, it would be, I would be pushing at family events to use this cause it's a lot easier.", attr: "Participant P7" },
+      { text: "It's a really, really smart idea. I could totally see a lot of other companies copying this.", attr: "Participant P12" },
+      { text: "I would be, never mind, let's go eat somewhere else — if email was required.", attr: "Participant P18 on email-only sharing" },
+      { text: "It saves time and keeps me from having to focus on the order.", attr: "Teacher, Participant P9" },
+      { text: "I just want to know what you want to eat, man. It's supposed to save time, the kids are hungry.", attr: "Participant P18 on current group order pain" }
+    ],
+    metrics: [
+      { value: "7/7", label: "Ease score (multiple participants)" },
+      { value: "~17", label: "Completed test sessions" },
+      { value: "~$0", label: "Cost if using existing contacts/text" },
+      { value: "2030", label: "DQ 50% digital sales target year" }
+    ],
+    recommendations: [
+      "MVP must include: payment type choice, spending limit, order deadline, text/copy-link sharing, order tracking by name, and explicit checkout CTA",
+      "Label the 'Note' field clearly — audience (invitees) must be stated",
+      "Include email as an option but make text/copy-link the primary sharing method",
+      "Allow invitees to participate without a DQ account (guest checkout)",
+      "Make occasion selection fully optional — everyday users should not be required to complete it",
+      "Add a first-time tutorial for both organizer and invitees",
+      "Save/reuse group feature (e.g., 'Work Group,' 'Sports Team') — desired by multiple participants",
+      "Names on order items needed for distribution at pickup"
+    ]
+  },
+  {
+    id: "dine-in",
+    title: "Table Ordering / Dine-In (Diary Study)",
+    subtitle: "26 in-person participants + 6 prototype interviews across 7 pilot locations",
+    icon: "🪑",
+    color: "#f0fff4",
+    period: "2025",
+    topics: ["dine-in"],
+    tags: ["2025", "Diary Study", "n=32", "7 Locations", "Contextual Inquiry"],
+    summary: "Real-world testing of DQ's table ordering experience at 7 pilot locations. Strong enthusiasm for skipping the line, especially for families. The app download requirement was the #1 cited frustration. Table number manual entry and ice cream delivery timing were key friction points.",
+    findings: [
+      { text: "Overall experience: 6.0/7. Ease of understanding: 6.4/7. 92.3% found it clear how to use table ordering.", type: "positive" },
+      { text: "App download requirement was the #1 frustration — users expect a browser/web option like all other QR code experiences.", type: "negative" },
+      { text: "Speed exceeded expectations: one participant received blizzards in 3 minutes 47 seconds from order to table delivery.", type: "positive" },
+      { text: "Users consistently expected QR code to auto-populate table number — manually entering it caused errors and frustration.", type: "negative" },
+      { text: "Only 69.2% were clear about what would happen after placing their order — post-order communication is a significant gap.", type: "negative" },
+      { text: "2 of 26 participants accidentally ordered mobile pickup instead of table ordering — 'Dine-In' is not visible on the app home screen.", type: "negative" },
+      { text: "Ice cream delivered before food was the top operational friction — kids won't eat food if ice cream is present; ice cream melts in heat.", type: "negative" },
+      { text: "Parents with young children and people with mobility issues were the most enthusiastic users.", type: "positive" },
+      { text: "Phone ordering strongly preferred over kiosks — hygiene, no line, familiar device, rewards integration.", type: "positive" },
+      { text: "Users want dynamic prep timing — fixed 12-min timer doesn't work during peak hours.", type: "" },
+      { text: "Low awareness = low adoption. Most guests don't know table ordering exists even when signage is present.", type: "negative" }
+    ],
+    quotes: [
+      { text: "If skip the line order from your table — I would go every time.", attr: "Diary Study Participant" },
+      { text: "Requiring an app download was surprising and frustrating. Almost every other QR code ordering experience I've had pulls up a browser window.", attr: "Diary Study Participant" },
+      { text: "Using the app made our experience much smoother. My son doesn't always do well with waiting in lines, so I loved that we didn't have to.", attr: "Parent participant" },
+      { text: "I think you guys are actually getting ahead of the game over McDonald's as far as what the QR code is.", attr: "Diary Study Participant" },
+      { text: "With kids at the table, it will be almost impossible to get them to eat their food first if the ice cream is sitting right there.", attr: "Parent participant" },
+      { text: "Do the math for me. Show '~12 minutes', not 'ready at 12:30'.", attr: "Interview Participant P2" }
+    ],
+    metrics: [
+      { value: "6.0/7", label: "Overall experience rating" },
+      { value: "92.3%", label: "Found process clear" },
+      { value: "69.2%", label: "Clear on post-order steps" },
+      { value: "~4 min", label: "Delivery time at best locations" }
+    ],
+    recommendations: [
+      "Add a browser/web-based ordering option — the app requirement is the single most-cited barrier",
+      "Auto-populate table number from QR code scan — manual entry causes failures",
+      "Make 'Dine-In' a visible option on the app home screen",
+      "Add in-app option to stagger frozen treat delivery relative to food",
+      "Show estimated wait time BEFORE checkout (not after)",
+      "Display relative time ('~12 min') not absolute time ('ready at 12:30')",
+      "Improve and increase signage — exterior, pre-counter, table; avoid stickers that peel",
+      "Use 'Skip the Line' messaging prominently — this language resonated most strongly",
+      "Add Google Pay and save payment methods to reduce checkout friction",
+      "Train staff on table number routing and food/ice cream delivery sequencing"
+    ]
+  },
+  {
+    id: "cakes",
+    title: "Cakes: Baseline Web Usability + Research Planning",
+    subtitle: "DQ.com cake ordering flow analysis + repeat purchase context",
+    icon: "🎂",
+    color: "#fff0f3",
+    period: "2025",
+    topics: ["cakes"],
+    tags: ["2025", "Web Usability", "Baseline", "Competitive Analysis"],
+    summary: "Baseline usability study of DQ.com's cake ordering flow. Key issues: too many competing CTAs, poor photo quality, no live customization preview. DQ lags competitors (Sam's Club, Publix) significantly on digital cake features. Repeat purchase rate is extremely low.",
+    findings: [
+      { text: "Of 2.3M total orders, only 4,500 customers have purchased a cake more than once — extremely low repeat rate.", type: "negative" },
+      { text: "Cakes are not associated with the DQ loyalty program when purchased on the web.", type: "negative" },
+      { text: "15% higher drop-off between viewing and adding a cake product vs. avg for all other products.", type: "negative" },
+      { text: "95.7% of users correctly navigate to the 'DQ Cakes' tab — it is visible.", type: "positive" },
+      { text: "30% of users ended up in the regular food ordering flow instead of the cake-specific flow, even from the cakes page.", type: "negative" },
+      { text: "Too many competing CTAs on the cakes page: 'Order Now,' 'Find a DQ Cakes Store,' 'Create a Showstopper,' 'Order a Classic Cake' — users confused about which to use.", type: "negative" },
+      { text: "Photo quality rated as poor — users felt images were low quality and not an accurate representation.", type: "negative" },
+      { text: "Users want to know which cakes allow custom writing from the browsing page — not after clicking in.", type: "" },
+      { text: "A cookies consent bar was covering the 'Save' button and 'Add to Order' CTA on key steps.", type: "negative" },
+      { text: "DQ lacks: live preview, robust filtering, build-your-own from scratch. Sam's Club and Publix lead across nearly all features.", type: "negative" },
+      { text: "Only 13% felt the 2-day wait time was too long — majority found it acceptable.", type: "positive" }
+    ],
+    quotes: [
+      { text: "I thought 'Start Order' was how you order a cake. I didn't think to go into the cakes page.", attr: "Usability Study Participant" },
+      { text: "I would love to see a live customization preview — see what the writing will look like before ordering.", attr: "Participant" },
+      { text: "I would like better quality photos that look like an accurate representation of what I would receive.", attr: "Participant" },
+      { text: "I also wish there was a clearer indicator — icon, tag — showing which cakes are customizable.", attr: "Participant" }
+    ],
+    metrics: [
+      { value: "4,500", label: "Repeat cake purchasers (of 2.3M orders)" },
+      { value: "30%", label: "Users lost to wrong flow" },
+      { value: "95.7%", label: "Find DQ Cakes tab successfully" },
+      { value: "15%", label: "Higher drop-off vs. other products" }
+    ],
+    recommendations: [
+      "Redesign cakes landing page — reduce competing CTAs to one clear entry point",
+      "Add live customization preview (Walmart and Sam's Club do this — DQ does not)",
+      "Show all cakes from the start with filtering by occasion, size, personalization options",
+      "Add customization indicator tags on browsing cards (shows which cakes are customizable and what can be changed)",
+      "Improve photography quality significantly",
+      "Build step-by-step Cake Builder with progress bar: Location → Size → Design → Flavors → Personalization → Pickup Time → Checkout",
+      "Fix cookies consent bar covering key CTAs",
+      "Connect cake purchases to the DQ loyalty program",
+      "Make order timeframe more prominent in the checkout flow"
+    ]
+  },
+  {
+    id: "dashboard",
+    title: "Home Screen / Dashboard Preference Test",
+    subtitle: "3 dashboard options: current, redesigned no-AI, and AI recommendations",
+    icon: "🏠",
+    color: "#fff8f0",
+    period: "2024",
+    topics: ["dashboard"],
+    tags: ["Q4 2024", "Preference Test", "n=160", "Moderated Insights"],
+    summary: "Three dashboard designs were tested. The current design (large Blizzard hero image) was preferred at 48%. Users love the visual appeal and rewards balance display. Key gap: no clear 'Start New Order' CTA. Users are skeptical of AI recommendations.",
+    findings: [
+      { text: "Option 1 (Current): 48% preference. Option 2 (Redesigned, no AI): 36%. Option 3 (AI Recommendations): 16%.", type: "" },
+      { text: "Users love the large, prominent Blizzard image — described as 'eye-catching,' 'exciting,' and 'enticing.'", type: "positive" },
+      { text: "There is no clear 'Start New Order' CTA on the current home screen. Users try to tap 'Order Now' but don't realize they need to drag the menu up.", type: "negative" },
+      { text: "Reorder functionality was highly valued in Option 2 — 'if I always get the Oreo blizzard, I can just hit reorder. Boom. Done.'", type: "positive" },
+      { text: "AI recommendations accepted ONLY if clearly personalized to the user's past orders. Generic AI rejected strongly.", type: "" },
+      { text: "Multiple users noticed there's no 'Start New Order' button, only 'reorder' and 'recommended.'", type: "negative" },
+      { text: "Users who chose Option 2 wanted efficiency over aesthetics — they want to see menu categories immediately.", type: "" }
+    ],
+    quotes: [
+      { text: "I like how they have a seasonal flavor featured on the home page.", attr: "P1, on current dashboard" },
+      { text: "What if I didn't want treats first? It's the only one I can see.", attr: "P2, on the current menu interaction" },
+      { text: "There's a reorder and a recommended, but there is no 'start new order' button.", attr: "P7" },
+      { text: "They get manipulated by sales teams to guide you toward something — whether it's the new hot product or something that isn't selling.", attr: "P7, on AI skepticism" },
+      { text: "As long as it's catered to me and not just something new they're trying to push out.", attr: "P6, conditional AI acceptance" }
+    ],
+    metrics: [
+      { value: "48%", label: "Option 1 (current) preference" },
+      { value: "36%", label: "Option 2 (redesigned) preference" },
+      { value: "16%", label: "Option 3 (AI) preference" },
+      { value: "0", label: "Clear 'Start New Order' CTAs" }
+    ],
+    recommendations: [
+      "Add a clear and prominent 'Start New Order' CTA consistent across the entire app",
+      "Consider splitting the current order page into: a visual 'Home' (current hero-style) and a functional 'Order' tab",
+      "Keep reorder functionality — this is consistently one of the highest-valued features",
+      "Only use AI recommendations if clearly labeled as personalized to past orders",
+      "Ensure seasonal/LTO items are discoverable from the home screen",
+      "Make rewards balance and scan function visible and accessible at the top"
+    ]
+  },
+  {
+    id: "upsells",
+    title: "Upsells & Cross-Sell Recommendations",
+    subtitle: "Popup vs. onscreen upsell formats tested for single items and combos",
+    icon: "⬆️",
+    color: "#f5f0ff",
+    period: "2024",
+    topics: ["upsells"],
+    tags: ["Q4 2024", "Unmoderated + Moderated", "Format Comparison"],
+    summary: "Popup vs. onscreen upsell formats were compared. Format made little difference to users — they care far more about WHAT is recommended than HOW. Key insight: one-click upsells only work for previously-ordered items. Context-aware recommendations are expected.",
+    findings: [
+      { text: "Popup ease: 4.71 (single items) vs. onscreen 4.35. Onscreen ease: 4.20 (combos) vs. popup 3.63. Neither format was clearly better.", type: "" },
+      { text: "Likeliness to add was nearly identical between formats (~3.8/5 average) — format does not drive adoption.", type: "" },
+      { text: "Users care far more about WHAT is recommended than HOW the upsell is presented.", type: "" },
+      { text: "One-click upsells only work well for items users have ordered before — new items require clicking in to see details before adding.", type: "" },
+      { text: "Context matters: if ordering food, recommend dessert. If ordering ice cream, do NOT recommend cheeseburgers.", type: "" },
+      { text: "Upsells are most effective at the end of the food item selection, not at checkout.", type: "" },
+      { text: "Users want smart upsells: 'You usually order with a drink but there's no drink in your cart.'", type: "" }
+    ],
+    quotes: [
+      { text: "If I'm ordering ice cream I don't want to be bothered with cheeseburgers.", attr: "Participant P10" },
+      { text: "The value is in time saving. If it makes me not search for it and I can throw it on there, that's an A+ — especially if I'm in a hurry.", attr: "Participant P8" },
+      { text: "If it said 'hey, you've ordered this before, want to throw that on?' That would attract me the most.", attr: "Participant P8" },
+      { text: "I'm more comfortable ordering things I've gotten before. If I want to try something new I'd want to click into it separately.", attr: "Participant P10" }
+    ],
+    metrics: [
+      { value: "4.28", label: "Avg ease across all upsell formats" },
+      { value: "3.8/5", label: "Avg likeliness to add" },
+      { value: "≈0", label: "Difference in adoption by format" },
+      { value: "High", label: "Value of past-order personalization" }
+    ],
+    recommendations: [
+      "Prioritize items users have previously ordered for one-click upsells",
+      "Present upsells contextually: dessert after food orders; avoid food upsells when user is ordering ice cream",
+      "Design smart/predictive recommendations (e.g., notify if cart has no drink when user usually orders one)",
+      "Place upsells at end of food item selection, not at checkout (where users just want to finish)",
+      "Do not limit upsells to 3 options — offer a category link like 'You may also like a Blizzard → [see Blizzards]'"
+    ]
+  },
+  {
+    id: "customization",
+    title: "Product Customization Flow",
+    subtitle: "Baseline vs. updated customization UI with images and AI-powered suggestions",
+    icon: "✏️",
+    color: "#f0f4ff",
+    period: "2024",
+    topics: ["customization"],
+    tags: ["Q4 2024", "Moderated", "Baseline Comparison"],
+    summary: "Compared the current customization flow against an updated design with topping images and AI recommendations. Both scored similarly in ease but the updated flow generated significantly more delight. Key issues: 'Done Customizing' button caused confusion and collapsed sections worked better than all-expanded.",
+    findings: [
+      { text: "Baseline ease: 6.75/10; Updated ease: 6.625/10 — nearly identical scores, but users expressed more delight with updated design.", type: "" },
+      { text: "Topping images were well-received and made selection faster — 'you're moving faster because you're looking at pictures, not reading words.'", type: "positive" },
+      { text: "All sections expanded at once felt overwhelming — starting with sections collapsed was better; users open one at a time.", type: "" },
+      { text: "'Done Customizing' CTA was confusing — users worried it would finish customizing the ENTIRE combo, not just one section.", type: "negative" },
+      { text: "Users prefer defaults shown upfront so they can deselect, rather than adding from scratch.", type: "" },
+      { text: "AI topping recommendations based on past orders were well-received IF based on actual purchase history.", type: "" },
+      { text: "Known real-world issue: users miss required drink/side selections and try to add to cart without completing them.", type: "negative" }
+    ],
+    quotes: [
+      { text: "For some reason I really like this one better. It seems easier to get through. Showing what's on it already and giving me the option to remove is better than a fully custom option.", attr: "P6, on updated flow with defaults" },
+      { text: "It makes you go faster because you might not even be reading the words — just looking at pictures.", attr: "P5, on topping images" },
+      { text: "Would it be helpful to have a 'done' button at the bottom that collapses the section and opens the next one? Walk me through each section.", attr: "P7, on guided customization" },
+      { text: "The first one might be cleaner — if it's a big combo with lots of toppings, being given everything at once would feel overwhelming.", attr: "P3, on collapsed vs. expanded" }
+    ],
+    metrics: [
+      { value: "6.75", label: "Baseline ease (1–10)" },
+      { value: "6.63", label: "Updated flow ease (1–10)" },
+      { value: "High", label: "Delight with image-based UI" },
+      { value: "High", label: "Confusion with 'Done Customizing' CTA" }
+    ],
+    recommendations: [
+      "Start all customization sections collapsed — let users expand one at a time",
+      "Include images for toppings and modifiers",
+      "Guide users through sections: 'Done' button should collapse that section and expand the next",
+      "Rename 'Done Customizing' button — it implies completing the entire combo, causing abandonment",
+      "Show defaults pre-selected so users can deselect rather than add from scratch",
+      "AI recommendations are acceptable only if based on actual purchase history"
+    ]
+  },
+  {
+    id: "location",
+    title: "Location Selection & Order Method",
+    subtitle: "How users select store location and pickup/delivery method in the ordering flow",
+    icon: "📍",
+    color: "#f0fff4",
+    period: "2025",
+    topics: ["location"],
+    tags: ["2025", "Moderated", "Flow Testing"],
+    summary: "Research on where and when users prefer to select their store location and pickup method. Proximity is the primary driver. Users want the app to remember and confirm previous selections. Unexpected pickup method restrictions discovered late in the flow caused major frustration.",
+    findings: [
+      { text: "Users are prone to ordering from the wrong location and only realize at checkout. The app should prompt confirmation at the start.", type: "negative" },
+      { text: "Proximity is the primary driver for location selection — users will go to the closest DQ even if it doesn't offer their preferred pickup method.", type: "" },
+      { text: "Users want the app to remember their previous location and prompt confirmation rather than re-entry.", type: "" },
+      { text: "When a user selects a location that doesn't support their desired pickup method (e.g., curbside), they shouldn't discover this at checkout.", type: "negative" },
+      { text: "Multiple users know which specific DQ locations have shorter drive-thru lines or better in-store service — the app should support this mental model.", type: "" },
+      { text: "Pickup method timing preference is split: some want it set upfront with location, others prefer it at checkout.", type: "" }
+    ],
+    quotes: [
+      { text: "I like Starbucks' approach — it remembers my last location and just asks 'do you want to continue with this one?' So I just hit yes.", attr: "P1 Alena" },
+      { text: "Most of the time I assume it's the right location and then I start ordering and sometimes I go almost to checkout and I realized it's the wrong one.", attr: "P4 Omar" },
+      { text: "If curbside isn't available at the location I chose, I don't want to find out after I've selected all my items.", attr: "P1 Alena" }
+    ],
+    metrics: [
+      { value: "High", label: "Wrong-location ordering frequency" },
+      { value: "Split", label: "Preference on pickup method timing" },
+      { value: "Proximity", label: "#1 location selection driver" },
+      { value: "Confirm", label: "Desired interaction for known locations" }
+    ],
+    recommendations: [
+      "Show available pickup options (drive-thru, curbside, dine-in) on location listing so users can filter before selecting",
+      "Prompt users to confirm location at the start of every ordering session — not just first use",
+      "Have users select pickup method when they select their location (before browsing menu)",
+      "Do not default to last-used pickup method if only used once — weight toward most-used",
+      "Consider two clear entry CTAs: 'Start Pickup Order' and 'Start Delivery Order'"
+    ]
+  },
+  {
+    id: "new-features",
+    title: "New Features Discovery Research",
+    subtitle: "User interest in AI, saved profiles, group ordering, and environmental features",
+    icon: "✨",
+    color: "#f5f0ff",
+    period: "2024",
+    topics: ["features"],
+    tags: ["Q4 2024", "Moderated", "Discovery Research"],
+    summary: "Moderated sessions exploring interest in upcoming features. Group ordering received the highest enthusiasm of any feature tested. AI features were met with skepticism. Saved profiles/favorites were highly desired, especially for multi-person households.",
+    findings: [
+      { text: "Group ordering was the highest-enthusiasm feature by a significant margin. Multiple participants called it a 'brilliant idea.'", type: "positive" },
+      { text: "AI features received skepticism from most users — acceptable ONLY if clearly based on personal purchase history.", type: "" },
+      { text: "Saved profiles/family profiles were well-received — especially for households with multiple people who each have regular customized orders.", type: "positive" },
+      { text: "Users are creatures of habit. Reorder and personalized recommendations based on history have much higher value than generic discovery.", type: "" },
+      { text: "Sustainability/bag fee feature was noted as needing research — current experience interrupts ordering flow.", type: "" }
+    ],
+    quotes: [
+      { text: "Absolutely not. Take AI out of ordering my blizzard. There isn't enough variety to need that.", attr: "P6, on AI" },
+      { text: "I'd have to see it. I always get the same thing. Only useful if based on what I typically order.", attr: "P1, conditional AI acceptance" },
+      { text: "I have teenage children and I would love it if they could make their friends pay for their own stuff.", attr: "P4, on group ordering" },
+      { text: "It's remembering what that person has specifically for customization — so you don't have to re-enter remove pickles every time.", attr: "P4, on saved profiles" }
+    ],
+    metrics: [
+      { value: "🔥 High", label: "Group ordering interest" },
+      { value: "😐 Low", label: "Generic AI interest" },
+      { value: "✅ High", label: "Saved profiles interest" },
+      { value: "History", label: "Key requirement for AI acceptance" }
+    ],
+    recommendations: [
+      "Prioritize Group Ordering research and concepting — highest user impact of any tested feature",
+      "Introduce Saved Profiles/Favorites as a near-term win — save customized items for one-tap reordering",
+      "Only build AI features with clear personalization based on actual order history",
+      "Do NOT label AI recommendations as 'AI' if they are actually just popular items — users will distrust the app",
+      "Research sustainability/bag fee UX separately — current flow interrupts ordering"
+    ]
+  }
+];
+
+// Render logic
+function highlight(text, query) {
+  if (!query) return text;
+  const escaped = query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return text.replace(new RegExp(`(${escaped})`, 'gi'), '<mark>$1</mark>');
+}
+
+function cardMatchesSearch(card, query) {
+  if (!query) return true;
+  const q = query.toLowerCase();
+  const allText = [
+    card.title, card.subtitle, card.summary,
+    ...card.findings.map(f => f.text),
+    ...card.quotes.map(q => q.text + ' ' + q.attr),
+    ...card.recommendations,
+    ...card.tags
+  ].join(' ').toLowerCase();
+  return allText.includes(q);
+}
+
+function cardMatchesTopic(card, topic) {
+  if (topic === 'all') return true;
+  return card.topics.includes(topic);
+}
+
+let currentFilter = 'all';
+let currentSearch = '';
+let openCards = new Set();
+
+function renderCards() {
+  const container = document.getElementById('cardsContainer');
+  const noResults = document.getElementById('noResults');
+  const resultsCount = document.getElementById('resultsCount');
+  
+  const filtered = researchData.filter(card => 
+    cardMatchesTopic(card, currentFilter) && cardMatchesSearch(card, currentSearch)
+  );
+  
+  resultsCount.textContent = filtered.length === researchData.length 
+    ? `Showing all ${filtered.length} research topics`
+    : `${filtered.length} of ${researchData.length} topics match`;
+  
+  if (filtered.length === 0) {
+    container.innerHTML = '';
+    noResults.style.display = 'block';
+    return;
+  }
+  noResults.style.display = 'none';
+  
+  container.innerHTML = filtered.map(card => {
+    const isOpen = openCards.has(card.id);
+    const q = currentSearch;
+    const yearClass = card.period === '2024' ? 'year-2024' : card.period === '2025' ? 'year-2025' : 'year-2026';
+    
+    return `
+    <div class="card" id="card-${card.id}">
+      <div class="card-header" onclick="toggleCard('${card.id}')">
+        <div class="topic-icon" style="background:${card.color}">${card.icon}</div>
+        <div class="card-meta">
+          <div class="card-title">${highlight(card.title, q)}</div>
+          <div class="card-subtitle">${highlight(card.subtitle, q)}</div>
+          <div class="card-tags">
+            ${card.tags.map(t => `<span class="tag ${yearClass}">${highlight(t, q)}</span>`).join('')}
+          </div>
+        </div>
+        <div class="chevron ${isOpen ? 'open' : ''}">▼</div>
+      </div>
+      <div class="card-body ${isOpen ? 'open' : ''}">
+        <div style="font-size:13px;color:#555;line-height:1.5;padding:12px 0 4px">${highlight(card.summary, q)}</div>
+        
+        ${card.metrics && card.metrics.length > 0 ? `
+        <div class="section-label">Key Metrics</div>
+        <div class="metric-grid">
+          ${card.metrics.map(m => `
+          <div class="metric-box">
+            <div class="metric-value">${m.value}</div>
+            <div class="metric-label">${m.label}</div>
+          </div>`).join('')}
+        </div>` : ''}
+        
+        <div class="section-label">Findings</div>
+        ${card.findings.map(f => `<div class="finding ${f.type}">${highlight(f.text, q)}</div>`).join('')}
+        
+        ${card.quotes && card.quotes.length > 0 ? `
+        <div class="section-label">User Quotes</div>
+        ${card.quotes.map(qt => `<div class="quote-block">"${highlight(qt.text, q)}"<span class="quote-attr">— ${qt.attr}</span></div>`).join('')}` : ''}
+        
+        <div class="section-label">Recommendations</div>
+        ${card.recommendations.map(r => `<div class="rec">${highlight(r, q)}</div>`).join('')}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleCard(id) {
+  if (openCards.has(id)) { openCards.delete(id); } else { openCards.add(id); }
+  renderCards();
+}
+
+// Filter chips
+document.querySelectorAll('.filter-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    currentFilter = chip.dataset.filter;
+    renderCards();
+  });
+});
+
+// Search
+document.getElementById('searchInput').addEventListener('input', e => {
+  currentSearch = e.target.value.trim();
+  renderCards();
+});
+
+// Initial render
+renderCards();
+</script>
+</body>
+</html>
